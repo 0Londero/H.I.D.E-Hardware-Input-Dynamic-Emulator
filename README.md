@@ -83,9 +83,11 @@ Notas:
 
 - O mouse pode ser **qualquer um** que conecte por USB: com fio ou sem fio via
   dongle 2.4 GHz. Eu testei com mouses **Razer** (Orochi V2 e Basilisk).
-- ⚠️ **Limitação**: mouses Razer (que enviam relatórios de **8 bytes** em boot
-  protocol) param de responder após alguns segundos no host PIO-USB e não
-  funcionam. Use um mouse de 3 bytes (a maioria dos mouses comuns).
+- ⚠️ **Limitação**: o host PIO-USB é instável com mouses "modernos" (relatórios de
+  4 bytes ou mais). Eles funcionam por um tempo e depois param de responder ou
+  desconectam sozinhos; mouses Razer (8 bytes) falham em segundos, Logitech e
+  genéricos (4 bytes) duram mais mas também falham. Só mouses simples de 3 bytes
+  são estáveis. Use um mouse de 3 bytes.
 - 33 Ω funciona no lugar dos 22 Ω recomendados; com fios curtos é tranquilo.
 
 ## Montagem (solda)
@@ -143,7 +145,8 @@ Passo a passo no [Arduino IDE](https://www.arduino.cc/en/software):
    - USB Stack: **Adafruit TinyUSB** (a opção normal; não use a Host (native))
    - CPU Speed: **240 MHz** (o PIO-USB exige clock múltiplo de 12 MHz; o padrão
      de 125 MHz não funciona)
-4. Abra `firmware/firmware.ino` e clique em **Upload** (seta para a direita).
+4. Abra `firmware/pi_pico_2040/mouse_simples_3_bytes/mouse_simples_3_bytes.ino`
+   e clique em **Upload** (seta para a direita).
 5. **Primeira gravação** (Pico novo, sem firmware): segure **BOOTSEL**, conecte o
    USB e solte (aparece a unidade `RPI-RP2`). Em *Tools → Port*, selecione
    **UF2 Boards** (é o Pico em modo bootloader) e clique em Upload. Alternativa:
@@ -152,7 +155,7 @@ Passo a passo no [Arduino IDE](https://www.arduino.cc/en/software):
 6. Depois da primeira gravação, o Pico passa a aparecer como **porta COM**; nas
    próximas, selecione essa COM e grave normalmente.
 
-> Dica: antes do firmware principal, grave `firmware/teste_mouse/teste_mouse.ino`
+> Dica: antes do firmware principal, grave `firmware/pi_pico_2040/teste_mouse/teste_mouse.ino`
 > para testar o mouse (reconhecimento, boot protocol e relatórios).
 
 ### Persistência das configurações
@@ -213,7 +216,8 @@ high-speed (como a Teensy 4.1), dá para configurar o device para 1 ms e usar
 ## Estrutura do repositório
 
 ```
-firmware/      firmware do Pico (firmware.ino + firmware.cpp)
+firmware/pi_pico_2040/  firmware do Pico RP2040 (por tipo de mouse)
+firmware/teensy_4_1/    firmware da Teensy 4.1 (planejado)
 html/          site (index.html)
 css/           estilos (style.css)
 js/            lógica do site (app.js)

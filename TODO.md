@@ -175,17 +175,18 @@ mas o firmware não muda e dá para adiar sem perder nada do design.
   boot protocol, implementar a leitura do report protocol (parse do descriptor HID).
 - Esforço: alto. Viabilidade: viável se o dongle exigir.
 
-## 9.5 Mouses Razer (8 bytes) não funcionam no PIO-USB
-- Mouses Razer (Orochi V2, Basilisk) enviam relatórios de 8 bytes em boot
-  protocol e, após alguns segundos (centenas de relatórios), param de responder
-  ao host PIO-USB (timeout na recepção, depois desconexão). Mouse genérico de
-  3 bytes funciona normalmente.
-- Diagnóstico feito (instrumentação do resultado da transferência): a falha é
-  FAILED por timeout (nenhum byte recebido), não STALL, não CRC/enquadramento.
-  O dispositivo simplesmente para de responder.
+## 9.5 Mouses "modernos" (4+ bytes) falham no PIO-USB
+- O host PIO-USB é instável com mouses modernos (relatórios de 4 bytes ou mais).
+  Testado: Razer (8 bytes) falha em segundos (timeout); Logitech G PRO X e gamer
+  genérico (4 bytes) duram mais e desconectam (SE0); Dell MS3320W monta mas
+  nunca envia relatório. Mouse simples de 3 bytes é estável.
+- Diagnóstico feito (instrumentação do resultado da transferência): as falhas são
+  FAILED por timeout (nenhum byte recebido) ou desconexão (SE0), não STALL, não
+  CRC/enquadramento.
 - Testado sem sucesso: PR #206, PR #211 (realinhamento de 1 bit), report
   protocol, debounce SE0. Não há correção conhecida.
-- Conclusão: não funciona. Usar mouse de 3 bytes.
+- Conclusão: usar mouse de 3 bytes, ou trocar para host USB nativo (SIE de
+  hardware: MAX3421E, STM32F407 ou Teensy 4.1).
 - Esforço: alto. Viabilidade: sem correção conhecida no momento.
 
 ---
@@ -230,7 +231,7 @@ mas o firmware não muda e dá para adiar sem perder nada do design.
 ---
 
 ## 13. Teste físico (quando o Pico chegar)
-- Gravar o sketch de teste (firmware/teste_mouse/teste_mouse.ino) para validar o
+- Gravar o sketch de teste (firmware/pi_pico_2040/teste_mouse/teste_mouse.ino) para validar o
   boot protocol do mouse.
 - Testar o fast-fire com o mouse parado (deve funcionar apos a refatoracao).
 - Testar o ajuste de CPS pelo scroll (depende do mouse enviar o 4o byte).
