@@ -4,6 +4,29 @@ Todas as mudanças notáveis deste projeto serão documentadas neste arquivo.
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e este projeto adota o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.1.0] - 2026-11-28
+
+### Adicionado
+- Firmware da Teensy 4.1 (`firmware/teensy_4_1/mouse/`): pass-through + rapid-fire + recoil control com host USB nativo (`USBHost_t36`, parse de report descriptor) e device high-speed, mantendo o protocolo JSON compatível com o site.
+- Suporte a mouses modernos de 4/8 bytes via parse do report descriptor no host nativo.
+- README reestruturado como Teensy-first, com passo a passo de setup da Teensy (Arduino IDE 2.x + Teensyduino, `USBHost_t36`, ArduinoJson 6.x) e o Pico como alternativa/legado.
+- Nota no README sobre a alternativa MAX3421E (host USB dedicado via SPI) para o Pico.
+
+### Alterado
+- Polling rate do device: ~500 Hz (Pico) para 1000 Hz (Teensy).
+- Estrutura do firmware reorganizada por hardware: `firmware/pi_pico_2040/` (legado) e `firmware/teensy_4_1/` (principal).
+- Tabela comparativa Pico vs Teensy 4.1 com preços do Brasil atualizados.
+- TODO.md atualizado: itens concluídos (report protocol, polling 1000 Hz) e obsoletos (UF2, PIO-USB, teste do Pico) pela reorientação Teensy-first.
+- README: nota de instalação alternativa da USBHost_t36 via ZIP do GitHub (fallback quando o Library Manager não a encontra).
+- Firmware da Teensy: limpeza de avisos de compilação (-Wsign-compare no constrain), usando literais sem sinal (50u, 1000u).
+
+### Removido
+- Seção "A utopia: Teensy 4.1" do README (narrativa de preço/importação).
+- Placeholder `firmware/pi_pico_2040/mouse_modernos/`.
+
+### Observação
+- O site (html/js/css) não precisou de mudanças: a Teensy aparece no seletor de portas normalmente (sem filtro de VID/PID no Web Serial).
+
 ## [1.0.0] - 2026-11-04
 
 ### Adicionado

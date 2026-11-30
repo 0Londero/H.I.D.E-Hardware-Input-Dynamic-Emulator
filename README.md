@@ -1,11 +1,12 @@
 # H.I.D.E - **H**ardware **I**nput **D**ynamic **E**mulator
 
-![Plataforma](https://img.shields.io/badge/plataforma-Raspberry%20Pi%20Pico%20RP2040-C51A4A)
+![Plataforma](https://img.shields.io/badge/plataforma-Teensy%204.1%20(i.MX%20RT1062)-C51A4A)
 ![Firmware](https://img.shields.io/badge/firmware-C%2B%2B-f34b7d)
 ![Status](https://img.shields.io/badge/status-educacional-informational)
 
 > Um pass-through de mouse USB com rapid-fire e recoil control que eu construí
-> num Raspberry Pi Pico (RP2040), configurável pelo navegador.
+> numa Teensy 4.1 (i.MX RT1062), configurável pelo navegador. O Raspberry Pi Pico
+> (RP2040) continua suportado como alternativa/legado.
 
 > ⚠️ **Projeto educacional.** Use apenas localmente e em jogos offline. Não use
 > em jogos online ou competitivos: viola os termos de serviço e é antiético.
@@ -17,13 +18,14 @@
 - [Arquitetura](#arquitetura)
 - [Materiais](#materiais)
 - [Montagem (solda)](#montagem-solda)
-- [Firmware (compilar e gravar)](#firmware-compilar-e-gravar)
+- [Firmware (Teensy 4.1)](#firmware-teensy-41)
+- [Firmware (Pico, alternativa)](#firmware-pico-alternativa)
 - [Site (configurar)](#site-configurar)
 - [Controles pelo mouse](#controles-pelo-mouse-sem-o-site)
 - [Polling rate do mouse](#polling-rate-do-mouse)
 - [Estrutura do repositório](#estrutura-do-repositorio)
 - [Solução de problemas](#solucao-de-problemas)
-- [A utopia: Teensy 4.1](#a-utopia-teensy-41)
+- [Pico vs Teensy 4.1](#pico-vs-teensy-41)
 - [Versionamento](#versionamento)
 - [Licença](#licenca)
 
@@ -35,6 +37,10 @@ o mouse real, aplica transformações (rapid-fire e compensação de recoil com
 movimento natural) e envia o resultado ao PC como um mouse USB comum, sem
 instalar nada no computador.
 
+Hoje ele roda numa **Teensy 4.1** (NXP i.MX RT1062), que tem host USB de hardware
+nativo e aceita mouses modernos de 4/8 bytes. O **Raspberry Pi Pico** (RP2040)
+continua suportado como alternativa/legado (com host USB bit-banged).
+
 ## Recursos
 
 - **Pass-through** de mouse sem software no PC.
@@ -42,34 +48,165 @@ instalar nada no computador.
 - **Recoil control** com curvas suavizadas (Bézier, smoothstep, ruído 1/f).
 - **Controle físico** pelo próprio mouse (botão do meio + scroll).
 - **Configuração** pelo navegador via Web Serial, com perfis salvos em JSON.
+- **Suporte a mouses modernos (4/8 bytes)** via host USB nativo e parse do report
+  descriptor.
 
 ## Arquitetura
 
 ```
 Mouse físico (com fio ou dongle 2.4 GHz)
       |
-      |  USB host (PIO-USB): D+ = GP0, D- = GP1
+      |  USB host nativo (USBHost_t36), header de 5 pinos: +5 V, D-, D+, GND, GND
       v
-Raspberry Pi Pico (RP2040)
+Teensy 4.1 (i.MX RT1062, single-core)
       |
-      |  Core 1: lê o mouse e enfileira (fila SPSC)
-      v
-      Core 0: rapid-fire + recoil + jitter
+      |  single-core: lê o mouse, aplica rapid-fire + recoil + jitter e envia
       |
-      |  USB device (mouse HID)
+      |  USB device high-speed (mouse HID)
       v
      PC
 
-Site (Web Serial)  <--  serial CDC  -->  Pico
+Site (Web Serial)  <--  serial CDC  -->  Teensy 4.1
 ```
 
-- **Core 1**: roda o USB host (PIO-USB), lê o mouse e enfileira os relatórios.
-- **Core 0**: aplica os algoritmos e envia os relatórios HID finais ao PC.
-- O site conversa com o Pico por uma porta serial (CDC), trocando JSON.
+- O host USB é **nativo de hardware** (biblioteca `USBHost_t36`, classes
+  `USBHost`, `USBHIDParser` e `MouseController`), que faz o **parse do report
+  descriptor** do mouse, não usa boot protocol.
+- A Teensy 4.1 é **single-core**: o mesmo loop lê o mouse, aplica os algoritmos
+  e envia os relatórios HID finais ao PC.
+- O site conversa com a Teensy por uma porta serial (CDC), trocando JSON.
 
 ## Materiais
 
-A peça **recomendada** e a que **eu usei** (as duas funcionam):
+A peça **recomendada** e a que **eu uso** (a coluna da direita é o meu setup):
+
+| Componente | Recomendado | O que eu uso |
+|---|---|---|
+| Microcontrolador | Teensy 4.1 (i.MX RT1062) | mesma peça |
+| Cabo USB host | cabo oficial PJRC (5 vias) → USB-A fêmea | mesmo cabo |
+| Cabo da Teensy | micro-USB (dados) | cabo micro-USB 2.0 |
+| Mouse | qualquer mouse HID (com fio ou dongle 2.4 GHz) | Razer Orochi V2 (sem fio) |
+
+Notas:
+
+- O mouse pode ser **qualquer um** que conecte por USB: com fio ou sem fio via
+  dongle 2.4 GHz. Eu testei com mouses **Razer** (Orochi V2 e Basilisk).
+- O host USB da Teensy faz o **parse do report descriptor** do mouse (não usa
+  boot protocol), então **mouses modernos de 4/8 bytes funcionam**, sem a
+  limitação do host bit-banged do Pico.
+- Em vez do cabo oficial PJRC, dá para soldar um **conector USB-A fêmea** direto
+  no header de 5 pinos (veja a seção de montagem).
+
+## Montagem (solda)
+
+O host USB da Teensy 4.1 fica num **header de 5 pinos** na borda da placa. Ordem
+dos pinos (posição padrão): **+5 V, D-, D+, GND, GND**. O 5º pino é um segundo
+GND. **Confira no silkscreen da placa antes de soldar.**
+
+Ligação do conector USB-A fêmea ao header:
+
+| USB-A fêmea | Header Teensy | Detalhe |
+|---|---|---|
+| VBUS (5 V) | +5 V | protegido por switch com limite de corrente |
+| D- | D- | 3,3 V (nunca 5 V tolerante) |
+| D+ | D+ | 3,3 V (nunca 5 V tolerante) |
+| GND | GND (qualquer um dos dois) | |
+
+Passo a passo resumido:
+
+1. Confira a ordem dos pinos no silkscreen da Teensy e meça com multímetro.
+2. Solde GND, depois VBUS (+5 V), depois D+/D-.
+3. Torça e encurte os fios de dados (menos de 10 cm).
+4. Teste 5 V e ausência de curto antes de plugar o dongle.
+
+Avisos:
+
+- **D+/D- são 3,3 V e NÃO são 5 V tolerantes.** Nunca ligue 5 V nos pinos de dados.
+- O **VBUS** do host é protegido por um switch com limite de corrente (chip
+  TPD3S014, típico ~0,85 A; orçamento de projeto ~0,5 A). Não alimente cargas
+  grandes pelo header.
+- Nunca solde alimentado; nunca inverta 5 V/GND.
+
+## Firmware (Teensy 4.1)
+
+O firmware da Teensy fica em `firmware/teensy_4_1/mouse/mouse.ino` e mantém o
+**mesmo protocolo JSON do site** (`format: "pico-hid-config"`), então o site não
+precisa mudar. Você usa o **mesmo Arduino IDE** do Pico (não é um aplicativo
+separado). Passo a passo:
+
+1. **Prepare o Arduino IDE**: se você já tem o Arduino IDE 2.x instalado (usado no
+   Pico), pode pular esta etapa. Senão, baixe em
+   [arduino.cc](https://www.arduino.cc/en/software).
+2. **Adicione o pacote Teensy**:
+   - *File → Preferences → Additional boards manager URLs*: adicione
+     `https://www.pjrc.com/teensy/package_teensy_index.json`. Se já houver outra
+     URL (ex.: a do RP2040), separe por vírgula ou coloque uma por linha.
+   - *Tools → Board → Boards Manager*: procure **Teensy** e instale o pacote. Isso
+     também instala o **Teensy Loader** (o programa que grava a placa).
+3. **Instale as bibliotecas** (*Sketch → Include Library → Manage Libraries*):
+   - [USBHost_t36](https://github.com/PaulStoffregen/USBHost_t36) (Paul
+     Stoffregen, host USB).
+
+   > 💡 Se a `USBHost_t36` não aparecer no Library Manager (índice de
+   > bibliotecas não carregado), instale pelo ZIP do GitHub: baixe
+   > [USBHost_t36-master.zip](https://github.com/PaulStoffregen/USBHost_t36/archive/refs/heads/master.zip)
+   > e use *Sketch → Include Library → Add .ZIP Library*. Confirme que a pasta
+   > ficou com o nome exato `USBHost_t36` em `Documentos/Arduino/libraries/`.
+
+   - [ArduinoJson](https://arduinojson.org/) **6.x.x** (use estritamente a v6; a
+     v7 muda o modelo de memória e deprecia APIs usadas no firmware). Se você já
+     usa a 6.x no Pico, já está pronto; se o gerenciador mostrar a 7.x, use
+     "Select version" e escolha a 6.21.x.
+4. **Configure a placa** (*Tools*):
+   - Board: **Teensy → Teensy 4.1**
+   - USB Type: **Serial + Keyboard + Mouse + Joystick**
+   - CPU Speed: **600 MHz** (padrão)
+5. **Compile e grave**:
+   - Conecte a Teensy ao PC pelo **micro-USB**.
+   - Abra `firmware/teensy_4_1/mouse/mouse.ino`.
+   - Clique em **Verify** (ícone de marca de visto) para compilar e conferir que
+     não há erro antes de gravar.
+   - Clique em **Upload** (seta). O **Teensy Loader** abre e grava a flash.
+   - Na primeira gravação, se o loader não achar a placa, aperte o **botão
+     PROGRAM** físico. **Segurar o botão por 13 a 17 s apaga a flash e restaura o
+     blink** de fábrica.
+6. **Ligue o mouse e teste**:
+   - O mouse entra no **host USB** (header de 5 pinos), pelo cabo host da PJRC ou
+     por um conector USB-A fêmea soldado (ver a seção Montagem).
+   - Abra `html/index.html` no Chrome ou Edge, clique em "Conectar dispositivo" e
+     escolha a porta da Teensy. Ajuste os valores e clique em "Enviar ao Pico"
+     (rótulo do site, que ainda diz "Pico").
+
+> No lado **device**, o firmware usa o `Mouse` nativo do Teensyduino (usb_mouse)
+> + `Serial` (CDC). O LED onboard é o pino 13 (`LED_BUILTIN`).
+
+### Persistência das configurações
+
+O firmware salva a configuração na **EEPROM de 4284 bytes** da Teensy 4.1
+(emulada em flash, com wear leveling) e recarrega no boot. Ou seja: ao
+desconectar e reconectar a Teensy, a última configuração volta sozinha. Usar o
+site é opcional, só para mudar algo.
+
+- Salva ao **"Enviar ao Pico"** (rótulo do site, que ainda diz "Pico"), ao
+  alternar o fast-fire pelo botão do meio e ao ajustar o CPS pelo scroll.
+- Os **Perfis A/B** ficam no site (navegador/arquivo), não na Teensy: o firmware
+  guarda **um** estado ativo.
+- Reflash com layout/magic de EEPROM diferente (ou apagar a flash) volta aos
+  padrões no próximo boot.
+
+### Melhoria futura: USB Type "Serial + Mouse"
+
+Por ora usamos o tipo pronto **"Serial + Keyboard + Mouse + Joystick"**. Criar um
+tipo dedicado **"Serial + Mouse"** (sem teclado/joystick) exigiria editar o
+`usb_desc.h` do core Teensyduino, e a mudança **some a cada update do
+Teensyduino**, precisando ser reaplicada.
+
+## Firmware (Pico, alternativa)
+
+O Pico (RP2040) continua suportado como alternativa/legado, com o host USB
+bit-banged (PIO-USB). Use esta via se você já tem o Pico montado e quer só testar.
+
+### Materiais e montagem (Pico)
 
 | Componente | Recomendado | O que eu usei |
 |---|---|---|
@@ -77,20 +214,7 @@ A peça **recomendada** e a que **eu usei** (as duas funcionam):
 | Conector do mouse | breakout USB-A fêmea (DIP, 4 pinos) | mesma peça |
 | Resistores de dados | 22 Ω (1/4 W) | 33 Ω (1/4 W, 5%) |
 | Cabo do Pico | micro-USB (dados) | Cabo micro-USB 2.0 |
-| Mouse | qualquer mouse HID (com fio ou dongle 2.4 GHz) | Razer Orochi V2 (sem fio) |
-
-Notas:
-
-- O mouse pode ser **qualquer um** que conecte por USB: com fio ou sem fio via
-  dongle 2.4 GHz. Eu testei com mouses **Razer** (Orochi V2 e Basilisk).
-- ⚠️ **Limitação**: o host PIO-USB é instável com mouses "modernos" (relatórios de
-  4 bytes ou mais). Eles funcionam por um tempo e depois param de responder ou
-  desconectam sozinhos; mouses Razer (8 bytes) falham em segundos, Logitech e
-  genéricos (4 bytes) duram mais mas também falham. Só mouses simples de 3 bytes
-  são estáveis. Use um mouse de 3 bytes.
-- 33 Ω funciona no lugar dos 22 Ω recomendados; com fios curtos é tranquilo.
-
-## Montagem (solda)
+| Mouse | mouse HID simples de 3 bytes | Razer Orochi V2 (sem fio) |
 
 ![Diagrama de montagem: USB-A fêmea para Raspberry Pi Pico](readmeassets/montagem-pico-usb-a.svg)
 
@@ -110,7 +234,7 @@ Passo a passo resumido:
 3. Torça e encurte os fios de dados (menos de 10 cm).
 4. Teste 5 V e ausência de curto antes de plugar o dongle.
 
-Avisos: nunca solde alimentado; nunca inverta 5V/GND; nunca ligue VBUS no 3V3.
+Avisos: nunca solde alimentado; nunca inverta 5 V/GND; nunca ligue VBUS no 3V3.
 
 <table>
   <tr>
@@ -123,7 +247,24 @@ Avisos: nunca solde alimentado; nunca inverta 5V/GND; nunca ligue VBUS no 3V3.
   </tr>
 </table>
 
-## Firmware (compilar e gravar)
+> ⚠️ **Limitação**: o host PIO-USB é instável com mouses "modernos" (relatórios de
+> 4 bytes ou mais). Eles funcionam por um tempo e depois param de responder ou
+> desconectam sozinhos; mouses Razer (8 bytes) falham em segundos, Logitech e
+> genéricos (4 bytes) duram mais mas também falham. Só mouses simples de 3 bytes
+> são estáveis. Use um mouse de 3 bytes.
+
+> 💡 **Alternativa mais barata (não implementada):** dá para manter o Pico e trocar
+> o host bit-banged por um chip USB host dedicado (MAX3421E, módulo HW-244 / UHS
+> mini v2.0, ~R$ 30) ligado por SPI, o que resolveria a instabilidade com mouses
+> modernos. Porém não há código pronto e a montagem é mais trabalhosa (chip +
+> capacitores + fiação SPI). Acabei optando pela Teensy 4.1, que já traz o host
+> nativo.
+
+O firmware do Pico salva a configuração numa **EEPROM emulada** (512 bytes em
+flash) e recarrega no boot, o mesmo comportamento da Teensy, mas com bem menos
+espaço.
+
+### Compilar e gravar (Pico)
 
 Passo a passo no [Arduino IDE](https://www.arduino.cc/en/software):
 
@@ -158,24 +299,15 @@ Passo a passo no [Arduino IDE](https://www.arduino.cc/en/software):
 > Dica: antes do firmware principal, grave `firmware/pi_pico_2040/teste_mouse/teste_mouse.ino`
 > para testar o mouse (reconhecimento, boot protocol e relatórios).
 
-### Persistência das configurações
-
-O firmware salva a configuração na **EEPROM** (512 bytes, emulada em flash) e
-recarrega no boot. Ou seja: ao desconectar e reconectar o Pico, a última
-configuração volta sozinha. Usar o site é opcional, só para mudar algo.
-
-- Salva ao **Enviar ao Pico**, ao alternar o fast-fire pelo botão do meio e ao
-  ajustar o CPS pelo scroll.
-- Os **Perfis A/B** ficam no site (navegador/arquivo), não no Pico: o firmware
-  guarda **um** estado ativo.
-- Reflash com layout/magic de EEPROM diferente (ou apagar a flash) volta aos
-  padrões no próximo boot.
-
 ## Site (configurar)
 
 1. Abra `html/index.html` no Chrome ou Edge.
-2. Conecte o Pico e clique em "Conectar dispositivo"; escolha a porta do Pico.
-3. Ajuste os valores, salve perfis e "Envie ao Pico".
+2. Conecte a Teensy e clique em "Conectar dispositivo"; escolha a porta da Teensy.
+3. Ajuste os valores, salve perfis e clique em **"Enviar ao Pico"** (o rótulo do
+   site ainda diz "Pico").
+
+Nenhuma mudança **funcional** é necessária (a Teensy aparece na lista de portas
+normalmente); apenas alguns rótulos da interface ainda estão fixos em "Pico".
 
 ### Interface
 
@@ -199,25 +331,27 @@ configuração volta sozinha. Usar o site é opcional, só para mudar algo.
 ## Polling rate do mouse
 
 O polling rate (125 / 500 / 1000 Hz) é quantas vezes por segundo o mouse
-reporta ao PC. O "mouse virtual" do Pico envia ao PC a cada 2 ms, então ele
-entrega no máximo cerca de 500 relatórios por segundo.
+reporta ao PC. A Teensy 4.1 usa **USB device high-speed** (480 Mbit/s), então o
+"mouse virtual" pode reportar ao PC a cada **1 ms**: o alvo no firmware agora é
+**1000 Hz**, sem perda.
 
 - **125 Hz** (a cada 8 ms): sobra folga, sem perda.
-- **500 Hz** (a cada 2 ms): a entrada casa com a saída. É o ideal no Pico.
-- **1000 Hz** (a cada 1 ms): entram 1000 relatórios/s, mas o Pico só entrega
-  cerca de 500/s. A fila enche e parte do movimento é descartada. Funciona, mas
-  sem ganho e com perda de suavidade.
+- **500 Hz** (a cada 2 ms): funciona sem perda (modo de compatibilidade).
+- **1000 Hz** (a cada 1 ms): o alvo no firmware da Teensy. Entram e saem 1000
+  relatórios/s sem descarte.
 
-Por isso o guia recomenda **500 Hz**: configure o polling no app do seu mouse
-(Razer Synapse, Logitech G HUB, etc.), se ele permitir. Em uma placa com USB
-high-speed (como a Teensy 4.1), dá para configurar o device para 1 ms e usar
-1000 Hz (ou até 8 kHz) sem descarte.
+Configure o polling no app do seu mouse (Razer Synapse, Logitech G HUB, etc.)
+para **1000 Hz**, se ele permitir.
+
+> Nota: **8 kHz** (a cada 125 µs) é factível no hardware da Teensy, mas exige
+> patch no core Teensyduino (não é a configuração padrão). No firmware do Pico,
+> o device envia a cada 2 ms (~500/s), veja a seção do Pico.
 
 ## Estrutura do repositório
 
 ```
-firmware/pi_pico_2040/  firmware do Pico RP2040 (por tipo de mouse)
-firmware/teensy_4_1/    firmware da Teensy 4.1 (planejado)
+firmware/teensy_4_1/    firmware principal da Teensy 4.1 (mouse/)
+firmware/pi_pico_2040/  firmware do Pico RP2040 (legado, por tipo de mouse)
 html/          site (index.html)
 css/           estilos (style.css)
 js/            lógica do site (app.js)
@@ -227,80 +361,55 @@ profiles/      perfis de configuração (opcional, organizar seus .json)
 
 ## Solução de problemas
 
-- **Cursor não mexe**: verifique o boot protocol do dongle (o firmware lê apenas
-  boot protocol) e a polaridade de D+/D-.
+### Teensy 4.1
+
+- **Mouse não é reconhecido no host**: confira a polaridade de D+/D- no header
+  (invertido, o mouse não enumera) e o orçamento de corrente do VBUS (~0,5 A no
+  projeto; switch com limite típico de ~0,85 A).
+- **Teensy não aparece como serial no PC**: o cabo micro-USB pode ser
+  "charge-only" (só carga). Use um cabo de dados.
+- **Upload travado**: aperte o **botão PROGRAM** na placa. Segurar o botão por
+  13 a 17 s apaga a flash e restaura o blink de fábrica.
+- **Mouse some após um tempo**: confira o orçamento de corrente do VBUS (o switch
+  de proteção corta em ~0,85 A).
+
+### Pico (legado)
+
+- **Cursor não mexe**: verifique o boot protocol do dongle (o firmware do Pico lê
+  apenas boot protocol) e a polaridade de D+/D-.
 - **Pico não aparece no PC**: o cabo pode ser "charge-only" (só carga). Segure
   BOOTSEL e veja se aparece a unidade `RPI-RP2`.
 - **Scroll (roda) não ajusta o CPS**: em boot protocol o mouse pode enviar só 3
   bytes (botões, X, Y), sem o wheel. Se o ajuste por scroll não responder, o
   dongle não está enviando o 4º byte; nesse caso o ajuste funciona só pelo site.
 
-## A utopia: Teensy 4.1
+## Pico vs Teensy 4.1
 
-<img align="right" src="readmeassets/oL.gif" width="180" alt="custo">
+| Critério | Pico (RP2040) | Teensy 4.1 |
+|---|---|---|
+| 2 portas USB (host + device) | parcial (device nativo + host via PIO) | sim (host nativo + device nativo) |
+| CPU | 2x Cortex-M0+ (133 MHz) | 1x Cortex-M7 (600 MHz) |
+| FPU hardware | não | sim (single + double) |
+| Dual-core | sim | não |
+| RAM | 264 KB | 1 MB |
+| EEPROM | 512 bytes (emulada em flash) | 4284 bytes (emulada em flash, wear leveling) |
+| Biblioteca USB host | Pico-PIO-USB + TinyUSB | USBHost_t36 (parse de descriptor) |
+| USB device | full-speed (12 Mbit/s) | high-speed (480 Mbit/s) |
+| Polling rate | ~500 Hz | 1000 Hz (8 kHz com patch) |
+| Mouses modernos | só 3 bytes estáveis | 4/8 bytes via descriptor |
+| Preço no Brasil | R$ 19 a R$ 40 | R$ 240 a R$ 320 (promoção) · até R$ 880 (sem promoção/importado) |
+| Veredito | melhor custo/benefício para aprender/prototipar | o teto prático para uso real |
 
-Quando eu comecei, queria usar uma **Teensy 4.1** (NXP i.MX RT1062). O que eu
-pesquisei traz ela como a melhor placa para esse tipo de projeto. Ela é mesmo a
-mais próxima da "placa perfeita", mas o preço...
-
-Ela custa uns R$ 550 a R$ 880 importada (não tem revenda no Brasil), enquanto o
-Pico oficial sai por R$ 36 a R$ 40 (e clones por R$ 19 a R$ 25). Ou seja, a
-Teensy sai umas 18 vezes mais cara, e a diferença é quase toda imposto e frete:
-US$ 31,50 contra US$ 4 é só 8x de tabela.
-
-### O que seria a placa ideal
-
-O ideal para um passthrough USB seria: dois controladores OTG independentes,
-VBUS controlável por software (para resetar o dongle sem desconectar), CPU
-rápida com FPU, DMA no USB, EEPROM real, clock estável, bootloader
-drag-and-drop e uma biblioteca de USB host madura. Nenhuma placa barata junta
-tudo isso.
-
-Um detalhe importante: "dual-core Cortex-M7 a 400+ MHz" não existe em placa
-maker acessível. Chips com dois núcleos Cortex-M7 são raros (o i.MX RT1170, por
-exemplo, usa M7 + M4) e caros. A placa "utópica" com esse preço é aspiracional,
-não comprável.
-
-### Comparativo
-
-| Critério | Pico (RP2040) | Teensy 4.1 | "Utópica" |
-|---|---|---|---|
-| 2 portas USB (host + device) | parcial (device nativo + host via PIO) | sim (2 controladores) | sim (2 OTG) |
-| CPU | 2x Cortex-M0+ (133 MHz) | 1x Cortex-M7 (600 MHz) | 2x Cortex-M7 (400+ MHz) |
-| FPU hardware | não | sim (single + double) | sim (single + double) |
-| Dual-core | sim | não | sim |
-| DMA no USB | parcial (device) | sim | sim |
-| RAM | 264 KB | 1 MB | 512 KB+ |
-| EEPROM real | não (emulada) | sim (4 KB) | sim |
-| Biblioteca USB host | Pico-PIO-USB + TinyUSB | USBHost_t36 | madura |
-| VBUS controlável | não | não | sim |
-| Preço no Brasil | ~R$ 19-40 | ~R$ 550-880 | não existe |
-| Veredito | melhor custo/benefício | mais próximo do ideal | aspiracional |
-
-### E além da Teensy?
-
-Nenhuma placa barata atende a lista "utópica" inteira. Quem chega perto em algum
-critério:
-
-- **i.MX RT1170** (M7 1 GHz + M4, 2 OTG, 2 MB RAM): mais rápido e dual-core,
-  mas custa US$ 200, não tem flash interna e é placa de evaluation.
-- **STM32H747** (M7 480 + M4 240, 2 OTG): dual-core por ~US$ 30 numa Nucleo, mas
-  o host HID é menos turnkey e não tem EEPROM.
-- **RP2350 (Pico 2)**: barato, mas tem 1 USB só (host via PIO), então não serve.
-
-Ou seja, a Teensy 4.1 continua sendo o teto prático para passthrough HID. O que
-falta nela (VBUS controlável por software) se resolve com um load switch e um
-sensor de corrente externos, não trocando de placa.
-
-Conclusão: para aprender e prototipar, o Pico é a escolha racional (e até mais
-didática, pois expõe USB, PIO e concorrência). A Teensy 4.1 seria o upgrade sem
-atrito para caso de uso high-speed de verdade ou produto robusto, mas, pelo
-preço, eu fico com o Pico.
+A Teensy 4.1 é o teto prático para passthrough HID: host nativo que faz parse do
+report descriptor (mouses modernos funcionam), device high-speed e polling de
+1000 Hz. O Pico continua sendo a escolha racional para aprender e prototipar,
+expondo USB, PIO e concorrência, mas com host bit-banged e polling limitado a
+~500 Hz.
 
 ## Versionamento
 
 O projeto usa [Versionamento Semântico](https://semver.org/lang/pt-BR/). A versão
-atual é **1.0.0**, e as mudanças de cada versão são registradas no
+atual é **1.1.0**, e as mudanças de cada versão são registradas no
 [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Licença

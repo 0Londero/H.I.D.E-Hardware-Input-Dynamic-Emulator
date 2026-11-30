@@ -4,6 +4,10 @@
 > viabilidade, o esforço e uma nota de "como fazer". Nada aqui é necessário para o
 > funcionamento básico; são estudos e melhorias.
 
+> **Atualização (2026-11-28):** o projeto agora é Teensy-first (Teensy 4.1 como
+> plataforma principal; o Raspberry Pi Pico fica como alternativa/legado). Itens
+> específicos do Pico estão marcados como tal.
+
 ## Prioridades (recomendação)
 
 ### Onda 1: agora, sem Tauri (alto valor, baixo custo)
@@ -68,10 +72,10 @@ mas o firmware não muda e dá para adiar sem perder nada do design.
 - Esforço: médio-alto. Viabilidade: viável (aproveita as camadas organic).
 
 ### 2.3 Aplicar vs Salvar (importante)
-- Aplicar muda a RAM e vale na hora; EEPROM.commit() só ao salvar.
+- Aplicar muda a RAM e vale na hora; a gravação na EEPROM só acontece ao salvar.
 - Motivo: escrita em flash pausa o código e pode dar engasgo no mouse.
 - Como fazer: já existe settingsDirty e save no release; separar os botões
-  "Aplicar" e "Salvar no Pico" e a barra "Alterações não salvas".
+  "Aplicar" e "Salvar" e a barra "Alterações não salvas".
 - Esforço: baixo. Viabilidade: alta.
 
 ---
@@ -133,11 +137,14 @@ mas o firmware não muda e dá para adiar sem perder nada do design.
 - Como fazer: comando reset_usb_boot() no firmware; no app, ler o .uf2, validar e
   copiar para o volume.
 - Esforço: médio. Viabilidade: viável.
+- Nota: este item é só do Pico. A Teensy grava pelo Teensy Loader (não usa
+  UF2/BOOTSEL).
 
 ### 5.2 Detecção dinâmica de hardware (futuro)
 - Adicionar comando info ao firmware para responder chip ID, tamanho de flash,
   etc. via Web Serial, e exibir as specs reais no painel de informações da
-  interface (hoje as specs do RP2040 são fixas no código).
+  interface (hoje as specs exibidas são do RP2040 e precisam passar a refletir a
+  Teensy 4.1).
 - Esforço: baixo-médio. Viabilidade: alta.
 
 ---
@@ -161,7 +168,7 @@ mas o firmware não muda e dá para adiar sem perder nada do design.
 
 ## 8. Spoofing de dispositivo USB (identidade)
 - Copiar VID/PID e strings do mouse real (ex.: Razer Orochi V2) no firmware, para
-  o PC nao distinguir o Pico do mouse original.
+  o PC nao distinguir a placa do mouse original.
 - Copiar o report descriptor HID exato do mouse (via lsusb -v no Linux, ou USBView
   / usbhid-dump no Windows) e ajustar o MouseReport para casar.
 - Lembrete: isso fica no firmware (os descriptors sao enviados na enumeracao), nao
@@ -170,35 +177,31 @@ mas o firmware não muda e dá para adiar sem perder nada do design.
 
 ---
 
-## 9. Suporte a "report protocol" no USB host
-- Hoje o firmware so le relatorios em "boot protocol". Se um dongle nao aceitar
-  boot protocol, implementar a leitura do report protocol (parse do descriptor HID).
-- Esforço: alto. Viabilidade: viável se o dongle exigir.
+## 9. Suporte a "report protocol" no USB host  [CONCLUÍDO na Teensy]
+- Feito com o host nativo (USBHost_t36) da Teensy 4.1: ele faz parse do report
+  descriptor, então funciona com report protocol e relatórios de 4/8 bytes, sem
+  depender de boot protocol.
 
-## 9.5 Mouses "modernos" (4+ bytes) falham no PIO-USB
-- O host PIO-USB é instável com mouses modernos (relatórios de 4 bytes ou mais).
-  Testado: Razer (8 bytes) falha em segundos (timeout); Logitech G PRO X e gamer
-  genérico (4 bytes) duram mais e desconectam (SE0); Dell MS3320W monta mas
-  nunca envia relatório. Mouse simples de 3 bytes é estável.
-- Diagnóstico feito (instrumentação do resultado da transferência): as falhas são
-  FAILED por timeout (nenhum byte recebido) ou desconexão (SE0), não STALL, não
-  CRC/enquadramento.
-- Testado sem sucesso: PR #206, PR #211 (realinhamento de 1 bit), report
-  protocol, debounce SE0. Não há correção conhecida.
-- Conclusão: usar mouse de 3 bytes, ou trocar para host USB nativo (SIE de
-  hardware: MAX3421E, STM32F407 ou Teensy 4.1).
-- Esforço: alto. Viabilidade: sem correção conhecida no momento.
+## 9.5 Mouses "modernos" (4+ bytes) no Pico  [RESOLVIDO na Teensy]
+- Era uma limitação específica do host PIO-USB do Pico (bit-banged): instável com
+  mouses de 4+ bytes (Razer 8 bytes falha em segundos; Logitech/genérico 4 bytes
+  desconectam; Dell MS3320W monta mas não envia). Mouse de 3 bytes é estável.
+- Diagnóstico (instrumentação da transferência): falhas FAILED por timeout ou
+  desconexão (SE0), não STALL/CRC. PR #206 e #211 testadas sem sucesso.
+- Resolução: trocar para host USB nativo (feito com a Teensy 4.1). No Pico, a
+  alternativa seria o MAX3421E via SPI (ver README).
 
 ---
 
 ## 10. Ajustes de qualidade pendentes
-- Polling de 1000 Hz: intervalo do HID device para 1 ms (hoje e 2 ms).
+- Polling de 1000 Hz [CONCLUÍDO na Teensy]: device a 1 ms (o Pico continua a 2 ms).
 - Fitts: implementar a lei de verdade (T = a + b*log2(2D/W)) ou manter o nome
   "desaceleracao progressiva".
 - Limites superiores na validacao do JSON (alguns campos ainda aceitam extremos).
 - Sentinela == 0 no rollover de millis (janela de 1 ms a cada ~49 dias).
-- Stack: se houver instabilidade, definir bool core1_separate_stack = true; no core
-  do Arduino-Pico (aumenta a stack de 4 KB para 8 KB por core).
+- Stack (obsoleto: só aplicava ao dual-core do Pico): se houver instabilidade, definir
+  bool core1_separate_stack = true; no core do Arduino-Pico (aumenta a stack de
+  4 KB para 8 KB por core).
 - Esforço: baixo-médio. Viabilidade: alta.
 
 ---
@@ -222,16 +225,16 @@ mas o firmware não muda e dá para adiar sem perder nada do design.
 - Fases do documento: Fase 0 (contrato com o firmware) -> Fase 1 (empacotar e provar
   a comunicação) -> Fase 2 (tema) -> Fase 3 (organizar código) -> Fase 4 (camada de
   dispositivo) -> Fase 5 (telas e animações) -> Fase 6 (publicar).
-- Pontos de atenção: EEPROM.commit() só ao salvar; telemetria sem JSON; repasse em
-  primeiro lugar; detectar o Pico pela porta (Tauri) vs port picker (navegador);
+- Pontos de atenção: gravação na EEPROM só ao salvar; telemetria sem JSON; repasse em
+  primeiro lugar; detectar a placa pela porta (Tauri) vs port picker (navegador);
   fixar a versão do plugin serialplugin e testar no Windows 11; navegador embutido
   varia por SO (WebKitGTK no Linux).
 - Esforço: alto. Viabilidade: viável, mas é o maior salto (Rust + Vite + TypeScript).
 
 ---
 
-## 13. Teste físico (quando o Pico chegar)
-- Gravar o sketch de teste (firmware/pi_pico_2040/teste_mouse/teste_mouse.ino) para validar o
-  boot protocol do mouse.
-- Testar o fast-fire com o mouse parado (deve funcionar apos a refatoracao).
-- Testar o ajuste de CPS pelo scroll (depende do mouse enviar o 4o byte).
+## 13. Teste físico (Teensy 4.1)
+- Compilar (Verify) e gravar o firmware da Teensy (firmware/teensy_4_1/mouse/mouse.ino).
+- Testar o pass-through e o reconhecimento de mouses modernos (4/8 bytes) no host nativo.
+- Testar o fast-fire com o mouse parado e o ajuste de CPS pelo scroll.
+- (O teste físico do Pico já foi feito; histórico na seção 9.5.)
