@@ -43,6 +43,8 @@ Hoje ele roda numa **Teensy 4.1** (NXP i.MX RT1062), que tem host USB de hardwar
 nativo e aceita mouses modernos de 4/8 bytes. O **Raspberry Pi Pico** (RP2040)
 continua suportado como alternativa/legado (com host USB bit-banged).
 
+<p align="center"><img src="readmeassets/teensycompleto.jpg" alt="Produto completo: Teensy 4.1 montada com o cabo host USB para o mouse" width="480"></p>
+
 ## Recursos
 
 - **Pass-through** de mouse sem software no PC.
@@ -89,6 +91,8 @@ A peça **recomendada** e a que **eu uso** (a coluna da direita é o meu setup):
 | Cabo da Teensy | micro-USB (dados) | cabo micro-USB 2.0 |
 | Mouse | qualquer mouse HID (com fio ou dongle 2.4 GHz) | Razer Orochi V2 (sem fio) |
 
+<p align="center"><img src="readmeassets/dimensaoteensy.jpg" alt="Dimensões da Teensy 4.1 (referência de tamanho)" width="480"></p>
+
 Notas:
 
 - O mouse pode ser **qualquer um** que conecte por USB: com fio ou sem fio via
@@ -120,6 +124,8 @@ Passo a passo resumido:
 2. Solde GND, depois VBUS (+5 V), depois D+/D-.
 3. Torça e encurte os fios de dados (menos de 10 cm).
 4. Teste 5 V e ausência de curto antes de plugar o dongle.
+
+<p align="center"><img src="readmeassets/teensyconstruction.jpg" alt="Construção: soldando o conector USB-A no header de 5 pinos" width="480"></p>
 
 Avisos:
 
@@ -401,6 +407,8 @@ profiles/      perfis de configuração (opcional, organizar seus .json)
 | Mouses modernos | só 3 bytes estáveis | 4/8 bytes via descriptor |
 | Preço no Brasil | R$ 19 a R$ 40 | R$ 240 a R$ 320 (promoção) · até R$ 880 (sem promoção/importado) |
 | Veredito | melhor custo/benefício para aprender/prototipar | o teto prático para uso real |
+
+<p align="center"><img src="readmeassets/teensyepipico.jpg" alt="Teensy 4.1 e Raspberry Pi Pico lado a lado" width="480"></p>
 
 A Teensy 4.1 é o teto prático para passthrough HID: host nativo que faz parse do
 report descriptor (mouses modernos funcionam), device high-speed e polling de
