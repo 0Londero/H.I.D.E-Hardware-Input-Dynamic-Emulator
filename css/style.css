@@ -1,3 +1,10 @@
+/* ============================================================
+   H.I.D.E - Hardware Input Dynamic Emulator
+   Copyright (c) 2026 Otávio Londero. All rights reserved.
+   Sem licença de código aberto: uso, cópia, modificação ou
+   distribuição requerem autorização prévia e expressa do autor.
+   ============================================================ */
+
 /* ============== BASE / PALETA ============== */
 :root{--bg:#000;--field:#0b0b08;--line:#1b1a14;--line-strong:#2c2b21;
 --ridge:#86997e;--khaki:#8d8a6c;--bronze:#b08d5a;--copper:#c07a4a;--red:#c8624f;--accent:var(--ridge);

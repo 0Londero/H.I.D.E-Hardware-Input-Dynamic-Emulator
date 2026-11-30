@@ -4,6 +4,8 @@
 ![Firmware](https://img.shields.io/badge/firmware-C%2B%2B-f34b7d)
 ![Status](https://img.shields.io/badge/status-educacional-informational)
 
+> **Copyright (c) 2026 Otávio Londero. All rights reserved.**
+
 > Um pass-through de mouse USB com rapid-fire e recoil control que eu construí
 > numa Teensy 4.1 (i.MX RT1062), configurável pelo navegador. O Raspberry Pi Pico
 > (RP2040) continua suportado como alternativa/legado.
@@ -414,6 +416,10 @@ atual é **1.1.0**, e as mudanças de cada versão são registradas no
 
 ## Licença
 
-Este projeto está licenciado sob a [Licença MIT](LICENSE).
+Copyright (c) 2026 Otávio Londero. All rights reserved.
 
-© 2026 Otávio Londero.
+Este projeto **não possui licença de código aberto**. O código é disponibilizado
+apenas para consulta e estudo; qualquer uso, cópia, modificação ou distribuição
+requer autorização prévia e expressa do autor. Veja o arquivo [LICENSE](LICENSE).
+
+O histórico do git registra a autoria e as datas das contribuições.

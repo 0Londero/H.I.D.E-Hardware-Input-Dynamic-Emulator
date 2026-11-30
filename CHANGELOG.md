@@ -19,6 +19,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - TODO.md atualizado: itens concluídos (report protocol, polling 1000 Hz) e obsoletos (UF2, PIO-USB, teste do Pico) pela reorientação Teensy-first.
 - README: nota de instalação alternativa da USBHost_t36 via ZIP do GitHub (fallback quando o Library Manager não a encontra).
 - Firmware da Teensy: limpeza de avisos de compilação (-Wsign-compare no constrain), usando literais sem sinal (50u, 1000u).
+- Licença: MIT removida; projeto passa a "All rights reserved" (Copyright (c) 2026 Otávio Londero), com aviso no README e cabeçalho de copyright em todos os arquivos de código.
 
 ### Removido
 - Seção "A utopia: Teensy 4.1" do README (narrativa de preço/importação).

@@ -1,3 +1,10 @@
+// ============================================================
+// H.I.D.E - Hardware Input Dynamic Emulator
+// Copyright (c) 2026 Otávio Londero. All rights reserved.
+// Sem licença de código aberto: uso, cópia, modificação ou
+// distribuição requerem autorização prévia e expressa do autor.
+// ============================================================
+
 /**
  * H.I.D.E - Teste do mouse
  * ========================
