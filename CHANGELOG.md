@@ -21,6 +21,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - Firmware da Teensy: limpeza de avisos de compilação (-Wsign-compare no constrain), usando literais sem sinal (50u, 1000u).
 - Licença: MIT removida; projeto passa a "All rights reserved" (Copyright (c) 2026 Otávio Londero), com aviso no README e cabeçalho de copyright em todos os arquivos de código.
 - README: fotos da montagem e do produto completo (Teensy 4.1) adicionadas nas seções O que é, Materiais, Montagem e Pico vs Teensy.
+- README: fotos da minha solda do Pico (frente e verso) adicionadas na seção de montagem do Pico.
 
 ### Removido
 - Seção "A utopia: Teensy 4.1" do README (narrativa de preço/importação).

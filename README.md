@@ -255,6 +255,17 @@ Avisos: nunca solde alimentado; nunca inverta 5 V/GND; nunca ligue VBUS no 3V3.
   </tr>
 </table>
 
+<table>
+  <tr>
+    <td align="center"><img src="readmeassets/pipicofrente.jpg" alt="Minha solda do Pico: frente" width="400"></td>
+    <td align="center"><img src="readmeassets/pipicoverso.jpg" alt="Minha solda do Pico: verso" width="400"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Minha solda (frente)</sub></td>
+    <td align="center"><sub>Minha solda (verso)</sub></td>
+  </tr>
+</table>
+
 > ⚠️ **Limitação**: o host PIO-USB é instável com mouses "modernos" (relatórios de
 > 4 bytes ou mais). Eles funcionam por um tempo e depois param de responder ou
 > desconectam sozinhos; mouses Razer (8 bytes) falham em segundos, Logitech e
